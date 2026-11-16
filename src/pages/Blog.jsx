@@ -50,6 +50,17 @@ function Card({ post, showExcerpt = true }) {
   )
 }
 
+/* The four groups Amy works with, as on transformations123.com. A post can
+   sit in more than one. The editor ticks them (tools/admin/ui/admin.js keeps
+   the same list). */
+export const CATEGORIES = [
+  { key: 'government', label: 'Government' },
+  { key: 'ses', label: 'SES' },
+  { key: 'military', label: 'Military' },
+  { key: 'corporate', label: 'Corporate' },
+]
+const inGroup = (post, key) => (post.groups || []).includes(key)
+
 /** How many page numbers to show on a phone before the "+". */
 const VISIBLE_ON_NARROW = 4
 
@@ -75,11 +86,14 @@ export function BlogIndex() {
   const perPage = usePerPage()
   const topRef = useRef(null)
 
-  const pageCount = Math.max(1, Math.ceil(posts.length / perPage))
+  const cat = CATEGORIES.some((c) => c.key === params.get('cat')) ? params.get('cat') : ''
+  const matches = cat ? posts.filter((p) => inGroup(p, cat)) : posts
+
+  const pageCount = Math.max(1, Math.ceil(matches.length / perPage))
   // Clamped, so a deep page stays valid when the count changes on resize.
   const page = Math.min(Math.max(1, Number(params.get('page')) || 1), pageCount)
   const start = (page - 1) * perPage
-  const shown = posts.slice(start, start + perPage)
+  const shown = matches.slice(start, start + perPage)
 
   // On a phone the row of numbers gets long, so only the first four show
   // until the reader taps "+". Auto-expanded if they are already past page 4.
@@ -89,8 +103,15 @@ export function BlogIndex() {
   const numbers = Array.from({ length: pageCount }, (_, i) => i + 1)
   const visibleNumbers = collapsed ? numbers.slice(0, VISIBLE_ON_NARROW) : numbers
 
+  const setView = (nextCat, n) => {
+    const out = {}
+    if (nextCat) out.cat = nextCat
+    if (n !== 1) out.page = String(n)
+    setParams(out)
+  }
+
   const goTo = (n) => {
-    setParams(n === 1 ? {} : { page: String(n) })
+    setView(cat, n)
     // The route itself has not changed, so scroll back to the list by hand.
     const top = topRef.current
     if (top) {
@@ -106,6 +127,30 @@ export function BlogIndex() {
       />
       <section className="section blog" ref={topRef}>
         <div className="wrap">
+          <div className="blog-cats" role="group" aria-label="Filter by group">
+            <button
+              type="button"
+              className={`blog-cat${cat ? '' : ' is-on'}`}
+              aria-pressed={!cat}
+              onClick={() => setView('', 1)}
+            >
+              All<em>{posts.length}</em>
+            </button>
+            {CATEGORIES.map((c) => (
+              <button
+                type="button"
+                key={c.key}
+                className={`blog-cat${cat === c.key ? ' is-on' : ''}`}
+                aria-pressed={cat === c.key}
+                onClick={() => setView(cat === c.key ? '' : c.key, 1)}
+              >
+                {c.label}<em>{posts.filter((p) => inGroup(p, c.key)).length}</em>
+              </button>
+            ))}
+          </div>
+
+          {matches.length === 0 && <p className="blog-empty">No articles in this group yet.</p>}
+
           <div className="blog-grid blog-grid--index">
             {shown.map((p, i) => (
               <Reveal key={p.slug} delay={(i % 3) * 70}>
@@ -162,7 +207,7 @@ export function BlogIndex() {
           )}
 
           <p className="pager__count">
-            Showing {start + 1}&ndash;{Math.min(start + perPage, posts.length)} of {posts.length} posts
+            {matches.length > 0 && <>Showing {start + 1}&ndash;{Math.min(start + perPage, matches.length)} of {matches.length} posts</>}
           </p>
         </div>
       </section>

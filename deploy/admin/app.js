@@ -43,6 +43,28 @@ function toast(msg, isError = false, ms = isError ? 5000 : 2200) {
 
 /* ---------------------------------------------------------------- fields -- */
 
+// The blog page's filter buttons. Same list as CATEGORIES in src/pages/Blog.jsx.
+const GROUPS = [
+  ['government', 'Government'],
+  ['ses', 'SES'],
+  ['military', 'Military'],
+  ['corporate', 'Corporate'],
+]
+
+function groups(post) {
+  const boxes = GROUPS.map(([key, label]) => {
+    const box = el('input', { type: 'checkbox', checked: (post.groups || []).includes(key) })
+    box.addEventListener('change', () => {
+      const set = new Set(post.groups || [])
+      if (box.checked) set.add(key); else set.delete(key)
+      post.groups = GROUPS.map(([k]) => k).filter((k) => set.has(k))
+      markDirty()
+    })
+    return el('label', { className: 'check' }, [box, ` ${label}`])
+  })
+  return field('Blog filters', el('div', { className: 'checks' }, boxes), 'which buttons on the blog page show this post')
+}
+
 function field(label, control, help) {
   return el('div', { className: 'field' }, [
     el('label', {}, [label, help ? el('span', { className: 'help', textContent: ` — ${help}` }) : null]),
@@ -197,6 +219,7 @@ const SECTIONS = {
         ]),
         area(post, 'excerpt', { label: 'Excerpt', help: 'the teaser on the blog list', rows: 3 }),
         image(post, 'image', { label: 'Cover photo', dir: 'blog', max: 1400 }),
+        groups(post),
         area(post, 'body', {
           label: 'Article',
           help: 'blank line between paragraphs, "## " heading, "> " quote, "- " or "1. " list item, **bold**, *italic*, [link text](https://…), ![photo description](/images/blog/photo.jpg)',
@@ -218,6 +241,7 @@ const SECTIONS = {
           excerpt: '',
           image: '',
           source: '',
+          groups: [],
           body: [{ t: 'p', text: '' }],
         })
         markDirty()
@@ -467,6 +491,7 @@ async function importWord(file) {
       excerpt: post.excerpt,
       image: post.cover,
       source: '',
+      groups: [],
       body: textToBlocks(post.text),
     }
     data.posts.unshift(created)

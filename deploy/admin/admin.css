@@ -114,3 +114,8 @@ input[type=file] { font-size: 12.5px; }
 .busy p { margin: 12px 0 0; font-weight: 600; }
 .spinner { display: inline-block; width: 32px; height: 32px; border: 4px solid #fde8bd; border-top-color: var(--gold-dark); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- Blog filter ticks ---- */
+.checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; cursor: pointer; }
+.check input { width: auto; accent-color: var(--gold-dark); }
