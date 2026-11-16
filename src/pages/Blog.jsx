@@ -86,7 +86,12 @@ export function BlogIndex() {
   const perPage = usePerPage()
   const topRef = useRef(null)
 
-  const cat = CATEGORIES.some((c) => c.key === params.get('cat')) ? params.get('cat') : ''
+  // Only groups that have posts get a button, so the bar never offers an
+  // empty filter, and stays hidden until posts are tagged in the editor.
+  const groups = CATEGORIES
+    .map((c) => ({ ...c, n: posts.filter((p) => inGroup(p, c.key)).length }))
+    .filter((c) => c.n > 0)
+  const cat = groups.some((c) => c.key === params.get('cat')) ? params.get('cat') : ''
   const matches = cat ? posts.filter((p) => inGroup(p, cat)) : posts
 
   const pageCount = Math.max(1, Math.ceil(matches.length / perPage))
@@ -127,7 +132,7 @@ export function BlogIndex() {
       />
       <section className="section blog" ref={topRef}>
         <div className="wrap">
-          <div className="blog-cats" role="group" aria-label="Filter by group">
+          {groups.length > 0 && <div className="blog-cats" role="group" aria-label="Filter by group">
             <button
               type="button"
               className={`blog-cat${cat ? '' : ' is-on'}`}
@@ -136,7 +141,7 @@ export function BlogIndex() {
             >
               All<em>{posts.length}</em>
             </button>
-            {CATEGORIES.map((c) => (
+            {groups.map((c) => (
               <button
                 type="button"
                 key={c.key}
@@ -144,12 +149,10 @@ export function BlogIndex() {
                 aria-pressed={cat === c.key}
                 onClick={() => setView(cat === c.key ? '' : c.key, 1)}
               >
-                {c.label}<em>{posts.filter((p) => inGroup(p, c.key)).length}</em>
+                {c.label}<em>{c.n}</em>
               </button>
             ))}
-          </div>
-
-          {matches.length === 0 && <p className="blog-empty">No articles in this group yet.</p>}
+          </div>}
 
           <div className="blog-grid blog-grid--index">
             {shown.map((p, i) => (
@@ -207,7 +210,7 @@ export function BlogIndex() {
           )}
 
           <p className="pager__count">
-            {matches.length > 0 && <>Showing {start + 1}&ndash;{Math.min(start + perPage, matches.length)} of {matches.length} posts</>}
+            Showing {start + 1}&ndash;{Math.min(start + perPage, matches.length)} of {matches.length} posts
           </p>
         </div>
       </section>

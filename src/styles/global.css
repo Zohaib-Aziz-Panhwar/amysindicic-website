@@ -1186,7 +1186,6 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .blog-cat.is-on { background: var(--navy); border-color: var(--navy); color: #fff; }
 .blog-cat.is-on em { background: var(--gold); color: var(--navy); }
 .blog-cat:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.blog-empty { text-align: center; color: #5a6473; padding: 10px 0 30px; }
 @media (max-width: 700px) {
   /* One scrollable row on a phone rather than a stack of buttons. */
   .blog-cats { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
