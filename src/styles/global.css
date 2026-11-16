@@ -1045,6 +1045,19 @@ html, body { max-width: 100%; overflow-x: hidden; }
   font-size: clamp(1.05rem, 1.5vw, 1.32rem); line-height: 1.55;
   color: var(--navy); font-weight: 600;
 }
+/* Numbered lists: gold numbers in place of the bullet dots. */
+.article-body ol { margin: 0 0 1.5em; padding: 0; list-style: none; counter-reset: step; }
+.article-body ol > li { counter-increment: step; padding-left: 1.9em; }
+.article-body ol > li::before {
+  content: counter(step) '.'; top: 0; width: auto; height: auto;
+  border-radius: 0; background: none; color: var(--gold-dark); font-weight: 700;
+}
+.article-body a { color: var(--gold-dark); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.article-body a:hover { color: var(--navy); }
+.article-body strong { color: var(--navy); font-weight: 700; }
+/* Photos inside the article, kept to a readable size in the wide column. */
+.article-photo { margin: 2em auto; max-width: 52rem; }
+.article-photo img { width: 100%; height: auto; display: block; border-radius: 6px; box-shadow: 0 14px 34px rgba(0, 17, 37, .14); }
 .article-source {
   margin-top: 2.6em; padding-top: 1.3em; border-top: 1px solid var(--line);
   font-size: clamp(.74rem, .92vw, .84rem); color: #5a6473;

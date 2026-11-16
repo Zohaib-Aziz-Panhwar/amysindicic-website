@@ -33,9 +33,14 @@ function swap(text, pairs, label) {
 
 await fs.mkdir(OUT, { recursive: true })
 
-// blocks.js and the stylesheet are environment-independent.
-for (const f of ['blocks.js', 'admin.css']) {
+// These are environment-independent. word.js finds its vendor/ folder
+// relative to itself, so it works unchanged under /admin/.
+for (const f of ['blocks.js', 'admin.css', 'word.js']) {
   await fs.copyFile(path.join(SRC, f), path.join(OUT, f))
+}
+await fs.mkdir(path.join(OUT, 'vendor'), { recursive: true })
+for (const f of await fs.readdir(path.join(SRC, 'vendor'))) {
+  await fs.copyFile(path.join(SRC, 'vendor', f), path.join(OUT, 'vendor', f))
 }
 
 /* ------------------------------------------------------------- app.js ---- */

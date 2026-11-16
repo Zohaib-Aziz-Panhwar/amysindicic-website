@@ -35,6 +35,9 @@
     </section>
   </main>
 
+  <input type="file" id="wordFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
+  <div class="busy" id="importBusy" hidden><div><span class="spinner"></span><p id="importBusyText">Working…</p></div></div>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>

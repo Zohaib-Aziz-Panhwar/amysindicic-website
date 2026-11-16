@@ -57,7 +57,7 @@ a layout rather than reading badly.
 
 ## Writing an article
 
-The article box is plain text with four conventions:
+The article box is plain text with a few conventions:
 
 ```
 A blank line between paragraphs.
@@ -68,9 +68,37 @@ A blank line between paragraphs.
 
 - a list item
 - another item
+
+1. a numbered item
+2. another one
+
+![What the photo shows](/images/blog/photo.jpg)
+
+Inside any text: **bold**, *italic* and [link text](https://example.com).
 ```
 
-Everything else is a paragraph. This is converted to the blocks the site
+Everything else is a paragraph. Links to amysindicic.com open inside the site;
+other links open in a new tab. The site renders all of this as React elements
+(`src/lib/inline.jsx`), never as raw HTML.
+
+### Importing a Word file
+
+**⬆ Import Word file** at the top of the Blog tab turns a `.docx` into a new
+post, open and ready to check:
+
+- **Title**: Word's *Title* style, else a heading or short bold line at the
+  top, else the file name.
+- **Cover photo**: the first photo. If it sits above the text it is taken out
+  of the article so it does not show twice.
+- **Text**: headings, paragraphs, bold, italic, links, bulleted and numbered
+  lists, and quotes (Word's *Quote* style). Fonts and colours are dropped.
+- **Photos**: resized and saved to `images/blog/`, named after the file plus a
+  random tag, so an import never replaces another post's photo.
+
+Nothing is published until **Save**. Old `.doc` files must be re-saved as
+`.docx`; Word drawings and charts (EMF/WMF) cannot be shown on the web and are
+skipped with a message. The converter is mammoth.js (BSD-2), bundled in
+`ui/vendor/` and loaded only when someone imports. This is converted to the blocks the site
 renders and back again, without loss — verified against all 481 blocks in the
 existing posts.
 

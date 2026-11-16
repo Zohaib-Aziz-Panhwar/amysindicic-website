@@ -1,4 +1,5 @@
 import { blocksToText, textToBlocks, paragraphsToText, textToParagraphs, slugify } from '/blocks.js'
+import { convertWord } from './word.js'
 
 const PREVIEW_ORIGIN = `http://localhost:${new URLSearchParams(location.search).get('site') || 5173}`
 
@@ -6,6 +7,7 @@ let data = null      // { content, posts } -- the working copy
 let original = null  // the last saved state, for Undo
 let tab = 'blog'
 let dirty = false
+let justImported = null  // the post a Word import just created, shown open
 
 const $ = (id) => document.getElementById(id)
 const el = (tag, props = {}, kids = []) => {
@@ -32,10 +34,10 @@ function markClean(msg = 'All changes saved') {
   $('status').className = 'status'
 }
 
-function toast(msg, isError = false) {
+function toast(msg, isError = false, ms = isError ? 5000 : 2200) {
   const t = el('div', { className: `toast${isError ? ' toast--error' : ''}`, textContent: msg })
   document.body.append(t)
-  setTimeout(() => t.remove(), isError ? 5000 : 2200)
+  setTimeout(() => t.remove(), ms)
 }
 
 /* ---------------------------------------------------------------- fields -- */
@@ -86,6 +88,19 @@ function resize(file, max) {
   })
 }
 
+/** Resizes a photo, saves it, and resolves to its site path ("/images/blog/x.jpg"). */
+async function uploadPhoto(file, name, dir, max) {
+  const dataUrl = await resize(file, max)
+  const res = await api('/api/upload', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name, dir, dataUrl }),
+  })
+  const out = await res.json()
+  if (!res.ok) throw new Error(out.error || 'Upload failed')
+  return out.path
+}
+
 function image(obj, key, { label, dir = '', max = 1600, help } = {}) {
   const preview = el('img', { src: obj[key] ? PREVIEW_ORIGIN + obj[key] : '', alt: '' })
   const pathLine = el('div', { className: 'imgfield__path', textContent: obj[key] || 'No image' })
@@ -95,17 +110,10 @@ function image(obj, key, { label, dir = '', max = 1600, help } = {}) {
     const file = input.files[0]
     if (!file) return
     try {
-      const dataUrl = await resize(file, max)
-      const res = await api('/api/upload', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: file.name, dir, dataUrl }),
-      })
-      const out = await res.json()
-      if (!res.ok) throw new Error(out.error || 'Upload failed')
-      obj[key] = out.path
-      preview.src = `${PREVIEW_ORIGIN}${out.path}?t=${Date.now()}`
-      pathLine.textContent = out.path
+      const saved = await uploadPhoto(file, file.name, dir, max)
+      obj[key] = saved
+      preview.src = `${PREVIEW_ORIGIN}${saved}?t=${Date.now()}`
+      pathLine.textContent = saved
       markDirty()
       toast('Photo uploaded')
     } catch (err) {
@@ -175,6 +183,10 @@ const SECTIONS = {
   blog: () => {
     const posts = data.posts
     const nodes = heading('Blog posts', 'Newest first. The home page shows the top three.')
+    nodes.push(el('div', { className: 'importbar' }, [
+      el('button', { className: 'btn btn--sm', textContent: '⬆ Import Word file', onclick: () => $('wordFile').click() }),
+      el('p', { className: 'section-hint', textContent: 'Turns a .docx with photos, headings, bold text and links into a new post.' }),
+    ]))
     posts.forEach((post, i) => {
       nodes.push(card(post.title, post.image, [
         text(post, 'title', { label: 'Title' }),
@@ -186,13 +198,13 @@ const SECTIONS = {
         image(post, 'image', { label: 'Cover photo', dir: 'blog', max: 1400 }),
         area(post, 'body', {
           label: 'Article',
-          help: 'blank line between paragraphs, "## " heading, "> " quote, "- " list item',
+          help: 'blank line between paragraphs, "## " heading, "> " quote, "- " or "1. " list item, **bold**, *italic*, [link text](https://…), ![photo description](/images/blog/photo.jpg)',
           rows: 18,
           get: (p) => blocksToText(p.body),
           set: (p, v) => { p.body = textToBlocks(v) },
         }),
         text(post, 'source', { label: 'Original article link', help: 'optional' }),
-      ], listControls(posts, i)))
+      ], { ...listControls(posts, i), open: post === justImported }))
     })
     nodes.push(el('button', {
       className: 'addbtn',
@@ -420,7 +432,61 @@ function reloadPreview() {
   $('preview').src = `${PREVIEW_ORIGIN}${$('previewPage').value}?t=${Date.now()}`
 }
 
+/* ----------------------------------------------------------- word import -- */
+
+async function importWord(file) {
+  const busy = $('importBusy')
+  const say = (msg) => { $('importBusyText').textContent = msg }
+  busy.hidden = false
+  try {
+    // Photos are named after the post, plus a short random tag, so an import
+    // never replaces a photo another post already uses.
+    const tag = Math.random().toString(16).slice(2, 6)
+    const stem = slugify(file.name.replace(/\.docx?$/i, '')).slice(0, 40) || 'post'
+    const post = await convertWord(file, {
+      baseName: `${stem}-${tag}`,
+      uploadPhoto: (blob, name) => uploadPhoto(blob, name, 'blog', 1400),
+      progress: say,
+    })
+
+    let slug = slugify(post.title) || 'post'
+    const taken = new Set(data.posts.map((p) => p.slug))
+    for (let n = 2; taken.has(slug); n++) slug = `${slugify(post.title)}-${n}`
+
+    const created = {
+      slug,
+      title: post.title,
+      date: new Date().toISOString().slice(0, 10),
+      excerpt: post.excerpt,
+      image: post.cover,
+      source: '',
+      body: textToBlocks(post.text),
+    }
+    data.posts.unshift(created)
+    justImported = created
+    tab = 'blog'
+    markDirty()
+    render()
+    $('editor').scrollTop = 0
+
+    let msg = `Imported “${post.title}” with ${post.photos} photo${post.photos === 1 ? '' : 's'}. Check it, then Save to publish.`
+    if (!post.cover) msg += ' It had no photo, so add a cover photo before saving.'
+    if (post.skipped) msg += ` ${post.skipped} drawing${post.skipped === 1 ? '' : 's'} could not be imported; add ${post.skipped === 1 ? 'it' : 'them'} as a photo.`
+    toast(msg, false, 9000)
+  } catch (err) {
+    toast(err.message, true)
+  } finally {
+    busy.hidden = true
+  }
+}
+
 /* ----------------------------------------------------------------- boot -- */
+
+$('wordFile').addEventListener('change', () => {
+  const file = $('wordFile').files[0]
+  $('wordFile').value = ''
+  if (file) importWord(file)
+})
 
 $('signout').addEventListener('click', async () => {
   if (dirty && !confirm('You have unsaved changes. Sign out anyway?')) return

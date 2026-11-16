@@ -25,7 +25,7 @@ say "Generating the hosted editor from the local one"
 node scripts/build-admin.mjs
 
 say "Uploading"
-for f in api.php index.php login.php app.js login.js blocks.js admin.css .htaccess; do
+for f in api.php index.php login.php app.js login.js blocks.js word.js admin.css .htaccess vendor/mammoth.browser.min.js; do
   printf '  %-12s' "$f"
   curl -sS --ftp-ssl-control --insecure --ftp-create-dirs --max-time 180 \
     -u "$FTP_USER:$FTP_PASS" \

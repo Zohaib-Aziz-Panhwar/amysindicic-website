@@ -4,6 +4,7 @@ import { PageHero, ClosingBand, Reveal } from '../components/Common.jsx'
 import ReadingProgress from '../components/ReadingProgress.jsx'
 import { posts } from '../data/content.js'
 import { asset } from '../lib/asset.js'
+import { renderInline, stripInline } from '../lib/inline.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
 const formatDate = (iso) =>
@@ -14,7 +15,8 @@ const formatDate = (iso) =>
 /** Roughly 200 words a minute, rounded up. */
 function readingTime(body) {
   const words = body.reduce((n, b) => {
-    const text = b.items ? b.items.join(' ') : (b.text || '')
+    if (b.t === 'img') return n
+    const text = stripInline(b.items ? b.items.join(' ') : (b.text || ''))
     return n + text.trim().split(/\s+/).length
   }, 0)
   return Math.max(1, Math.round(words / 200))
@@ -186,22 +188,34 @@ export function BlogPost() {
   const leadIsText = lead && lead.t === 'p'
 
   const renderBlock = (b, i) => {
-    if (b.t === 'h') return <h2 key={i}>{b.text}</h2>
-    if (b.t === 'quote') return <blockquote key={i}>{b.text}</blockquote>
+    if (b.t === 'h') return <h2 key={i}>{renderInline(b.text)}</h2>
+    if (b.t === 'quote') return <blockquote key={i}>{renderInline(b.text)}</blockquote>
     if (b.t === 'ul') {
-      return <ul key={i}>{b.items.map((it, j) => <li key={j}>{it}</li>)}</ul>
+      return <ul key={i}>{b.items.map((it, j) => <li key={j}>{renderInline(it)}</li>)}</ul>
+    }
+    if (b.t === 'ol') {
+      return <ol key={i}>{b.items.map((it, j) => <li key={j}>{renderInline(it)}</li>)}</ol>
+    }
+    if (b.t === 'img') {
+      if (!b.src) return null
+      const src = /^https?:\/\//i.test(b.src) ? b.src : asset(b.src)
+      return (
+        <figure key={i} className="article-photo">
+          <img src={src} alt={b.alt || ''} loading="lazy" />
+        </figure>
+      )
     }
     // A paragraph the author broke with line breaks — keep its shape.
     if (b.t === 'lines') {
       return (
         <p key={i} className="article-lines">
           {b.items.map((it, j) => (
-            <span key={j}>{it}{j < b.items.length - 1 && <br />}</span>
+            <span key={j}>{renderInline(it)}{j < b.items.length - 1 && <br />}</span>
           ))}
         </p>
       )
     }
-    return <p key={i}>{b.text}</p>
+    return <p key={i}>{renderInline(b.text)}</p>
   }
 
   return (
@@ -243,15 +257,17 @@ export function BlogPost() {
         </figure>
 
         <div className="article-body">
-          {leadIsText && <p className="article-lead">{lead.text}</p>}
+          {leadIsText && <p className="article-lead">{renderInline(lead.text)}</p>}
           {(leadIsText ? rest : post.body).map(renderBlock)}
 
-          <p className="article-source">
-            Originally published on{' '}
-            <a href={post.source} target="_blank" rel="noopener noreferrer">
-              amysindicic.com
-            </a>
-          </p>
+          {post.source && (
+            <p className="article-source">
+              Originally published on{' '}
+              <a href={post.source} target="_blank" rel="noopener noreferrer">
+                amysindicic.com
+              </a>
+            </p>
+          )}
         </div>
 
         {(newer || older) && (

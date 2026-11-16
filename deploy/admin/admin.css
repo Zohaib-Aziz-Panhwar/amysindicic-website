@@ -104,3 +104,13 @@ input[type=file] { font-size: 12.5px; }
   font-weight: 600; box-shadow: 0 8px 26px rgba(0,0,0,.3); z-index: 50;
 }
 .toast--error { background: #b4232b; }
+
+/* ---- Word import ---- */
+.importbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -6px 0 18px; }
+.importbar .section-hint { margin: 0; }
+.busy { position: fixed; inset: 0; z-index: 60; background: rgba(0, 17, 37, .55); display: grid; place-items: center; }
+.busy[hidden] { display: none; }
+.busy > div { background: #fff; border-radius: 8px; padding: 26px 30px; text-align: center; min-width: 280px; box-shadow: 0 30px 70px rgba(0, 0, 0, .35); }
+.busy p { margin: 12px 0 0; font-weight: 600; }
+.spinner { display: inline-block; width: 32px; height: 32px; border: 4px solid #fde8bd; border-top-color: var(--gold-dark); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
