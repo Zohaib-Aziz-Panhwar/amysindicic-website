@@ -1,0 +1,5 @@
+# amysindicic.com robots.txt
+User-agent: *
+Allow: /
+
+Sitemap: https://amysindicic.com/sitemap.xml
