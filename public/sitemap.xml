@@ -55,8 +55,14 @@
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://amysindicic.com/blog/first-90-days-executive-leadership</loc>
+    <loc>https://amysindicic.com/blog/your-first-90-days-as-an-executive-how-to-build-trust-credibility-and-influence</loc>
     <lastmod>2026-11-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://amysindicic.com/blog/executive-leadership-in-transition-7-strategies-to-position-yourself-for-your-next-opportunity</loc>
+    <lastmod>2026-11-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
